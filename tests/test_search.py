@@ -26,6 +26,23 @@ class SearchTests(unittest.TestCase):
         self.assertEqual({r["id"] for r in result["excluded"]}, {"Demo B", "Demo C"})
         self.assertEqual(len(result["steps"]), 2)
 
+    def test_source_order_changes_steps_but_not_ranking(self):
+        sources = read(self.policy)["sources"]
+        before = search(self.policy)
+        self.change(self.policy, sources=sources[::-1])
+        after = search(self.policy)
+
+        self.assertEqual(
+            [(r["id"], r["score"]) for r in before["ranked"]],
+            [(r["id"], r["score"]) for r in after["ranked"]],
+        )
+        self.assertEqual(
+            {r["id"] for r in before["excluded"]},
+            {r["id"] for r in after["excluded"]},
+        )
+        self.assertEqual([s["source"] for s in before["steps"]], sources)
+        self.assertEqual([s["source"] for s in after["steps"]], sources[::-1])
+
     def test_user_controls_weights(self):
         self.change(self.policy, priorities={"long-cable": 4})
         self.assertEqual(search(self.policy)["ranked"][0]["id"], "Demo A")
